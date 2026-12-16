@@ -1,0 +1,138 @@
+Dry run: nothing will be changed. Steps: preflight packages timezone swap deploy_user firewall fail2ban unattended_upgrades nginx php composer database redis node supervisor certbot logrotate install_tools ssh_hardening
+
+==> Preflight checks
+    ok Ubuntu 24.04 LTS
+    a real run needs root
+
+==> Base packages
+    [dry-run] apt-get update -q
+    [dry-run] apt-get upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold
+    [dry-run] apt-get install -y -q acl ca-certificates cron curl git gnupg logrotate software-properties-common unzip
+
+==> Timezone (Asia/Karachi)
+    [dry-run] timedatectl set-timezone Asia/Karachi
+
+==> Swap
+    [dry-run] fallocate -l 2G /swapfile
+    [dry-run] chmod 600 /swapfile
+    [dry-run] mkswap /swapfile
+    [dry-run] swapon /swapfile
+    [dry-run] ensure line in /etc/fstab: /swapfile none swap sw 0 0
+    [dry-run] write /etc/sysctl.d/99-laravel-server.conf (0644 root:root)
+    [dry-run] sysctl -q -p /etc/sysctl.d/99-laravel-server.conf
+
+==> Deploy user (deploy)
+    [dry-run] useradd --create-home --shell /bin/bash --user-group deploy
+    [dry-run] usermod -aG sudo,www-data deploy
+    [dry-run] install -d -m 0700 -o deploy -g deploy /home/deploy/.ssh
+    [dry-run] install -m 0600 -o deploy -g deploy /dev/null /home/deploy/.ssh/authorized_keys
+    [dry-run] add key to /home/deploy/.ssh/authorized_keys: ssh-ed25519 ...00000000 (you@laptop)
+    [dry-run] chmod 0600 /home/deploy/.ssh/authorized_keys
+    [dry-run] chown deploy:deploy /home/deploy/.ssh/authorized_keys
+    [dry-run] ask for a sudo password for deploy (passwd deploy) if it has none
+
+==> Firewall (UFW)
+    [dry-run] apt-get install -y -q ufw
+    [dry-run] ufw allow 22/tcp comment SSH
+    [dry-run] ufw allow 80/tcp comment HTTP
+    [dry-run] ufw allow 443/tcp comment HTTPS
+    [dry-run] ufw default deny incoming
+    [dry-run] ufw default allow outgoing
+    [dry-run] ufw --force enable
+
+==> fail2ban
+    [dry-run] apt-get install -y -q fail2ban python3-systemd
+    [dry-run] write /etc/fail2ban/jail.d/laravel-server.local (0644 root:root)
+    [dry-run] systemctl enable fail2ban
+    [dry-run] systemctl restart fail2ban
+
+==> Unattended security upgrades
+    [dry-run] apt-get install -y -q unattended-upgrades
+    [dry-run] write /etc/apt/apt.conf.d/20auto-upgrades (0644 root:root)
+    [dry-run] write /etc/apt/apt.conf.d/52laravel-server-unattended (0644 root:root)
+    [dry-run] systemctl enable --now unattended-upgrades
+
+==> Nginx
+    [dry-run] apt-get install -y -q nginx
+    [dry-run] write /etc/nginx/conf.d/laravel-server.conf (0644 root:root)
+    [dry-run] write /etc/nginx/sites-available/000-default-deny (0644 root:root)
+    [dry-run] ln -sfn /etc/nginx/sites-available/000-default-deny /etc/nginx/sites-enabled/000-default-deny
+    [dry-run] nginx -t
+    [dry-run] systemctl enable --now nginx
+    [dry-run] systemctl reload nginx
+
+==> PHP 8.4
+    Adding the ondrej/php PPA (third-party archive maintained by Ondrej Sury)
+    [dry-run] apt-get install -y -q software-properties-common
+    [dry-run] add-apt-repository -y ppa:ondrej/php
+    [dry-run] apt-get update -q
+    [dry-run] apt-get install -y -q php8.4-cli php8.4-fpm php8.4-common php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath php8.4-intl php8.4-gd php8.4-readline php8.4-redis php8.4-sqlite3 php8.4-opcache
+    [dry-run] write /etc/php/8.4/fpm/conf.d/99-laravel.ini (0644 root:root)
+    [dry-run] write /etc/php/8.4/cli/conf.d/99-laravel.ini (0644 root:root)
+    [dry-run] write /etc/systemd/system/php8.4-fpm.service.d/laravel-umask.conf (0644 root:root)
+    [dry-run] systemctl daemon-reload
+    [dry-run] update-alternatives --set php /usr/bin/php8.4
+    [dry-run] systemctl enable --now php8.4-fpm
+    [dry-run] php-fpm8.4 -t
+    [dry-run] systemctl restart php8.4-fpm
+    [dry-run] write /etc/sudoers.d/91-laravel-php84-fpm-reload (0440 root:root, checked with visudo -c)
+
+==> Composer
+    [dry-run] download https://composer.github.io/installer.sig (expected SHA-384)
+    [dry-run] download https://getcomposer.org/installer
+    [dry-run] verify the installer's SHA-384, abort on mismatch
+    [dry-run] php composer-setup.php --install-dir=/usr/local/bin --filename=composer
+
+==> Database (mysql)
+    [dry-run] apt-get install -y -q mysql-server
+    [dry-run] write /etc/mysql/mysql.conf.d/zz-laravel-server.cnf (0644 root:root)
+    [dry-run] systemctl enable --now mysql
+    [dry-run] systemctl restart mysql
+    [dry-run] mysql (as root via socket): DROP USER IF EXISTS ''@'localhost';
+    [dry-run] mysql: drop any root account that is not limited to localhost
+    [dry-run] mysql (as root via socket): FLUSH PRIVILEGES;
+
+==> Redis
+    [dry-run] apt-get install -y -q redis-server
+    [dry-run] systemctl enable --now redis-server
+
+==> Node.js (nodesource)
+    [dry-run] install -d -m 0755 /etc/apt/keyrings
+    [dry-run] download https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key into /etc/apt/keyrings/nodesource.gpg (gpg --dearmor)
+    [dry-run] write /etc/apt/sources.list.d/nodesource.list (0644 root:root)
+    [dry-run] apt-get update -q
+    [dry-run] apt-get install -y -q nodejs
+
+==> Supervisor
+    [dry-run] apt-get install -y -q supervisor
+    [dry-run] systemctl enable --now supervisor
+
+==> Certbot
+    [dry-run] apt-get install -y -q snapd
+    [dry-run] snap install core
+    [dry-run] snap install --classic certbot
+    [dry-run] ln -sfn /snap/bin/certbot /usr/bin/certbot
+
+==> Log rotation
+    [dry-run] write /etc/logrotate.d/laravel-sites (0644 root:root)
+
+==> Site tools (laravel-new-site, laravel-deploy)
+    [dry-run] install -d -m 0755 /usr/local/lib/laravel-server-setup /usr/local/lib/laravel-server-setup/lib /usr/local/lib/laravel-server-setup/templates
+    [dry-run] copy new-site.sh, deploy.sh, lib/common.sh and templates/*.tpl to /usr/local/lib/laravel-server-setup
+    [dry-run] ln -sfn /usr/local/lib/laravel-server-setup/new-site.sh /usr/local/bin/laravel-new-site
+    [dry-run] ln -sfn /usr/local/lib/laravel-server-setup/deploy.sh /usr/local/bin/laravel-deploy
+    [dry-run] write /etc/laravel-server/server.conf (0644 root:root)
+
+==> SSH hardening
+    [dry-run] check first: deploy exists, has a valid authorized_keys file with safe permissions,
+    [dry-run]   can use sudo, and a successful key login as deploy is in the SSH log
+    [dry-run] only if every check passes:
+    [dry-run] write /etc/ssh/sshd_config.d/00-laravel-server-hardening.conf (0644 root:root)
+    [dry-run] sshd -t, confirm the effective values with sshd -T, reload ssh
+    [dry-run] otherwise: leave sshd unchanged and explain how to finish
+
+==> Done
+    Dry run finished. Nothing was changed.
+    - Security updates install automatically, but reboots do not. Check for /var/run/reboot-required now and then.
+    - Create a database and user per site with: laravel-new-site <domain> --db
+    - New site: sudo laravel-new-site example.com --alias www.example.com --db --queue --scheduler --ssl

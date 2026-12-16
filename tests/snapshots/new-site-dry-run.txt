@@ -1,0 +1,51 @@
+Dry run: nothing will be changed.
+
+==> Directories (/var/www/shop.example.com)
+    [dry-run] install -d -m 0755 -o deploy -g deploy /var/www/shop.example.com /var/www/shop.example.com/releases /var/www/shop.example.com/shared
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/app
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/app/public
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/framework
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/framework/cache
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/framework/cache/data
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/framework/sessions
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/framework/views
+    [dry-run] install -d -m 2775 -o deploy -g www-data /var/www/shop.example.com/shared/storage/logs
+
+==> Database (shop_example_com)
+    [dry-run] mysql: CREATE DATABASE IF NOT EXISTS `shop_example_com` (utf8mb4); CREATE USER 'shop_example_com'@'localhost' IDENTIFIED BY '<random>'; GRANT ALL ON `shop_example_com`.*
+
+==> Environment file
+    [dry-run] write /var/www/shop.example.com/shared/.env (0640 deploy:www-data)
+
+==> Deploy settings
+    [dry-run] write /var/www/shop.example.com/deploy.conf (0644 deploy:deploy)
+
+==> PHP-FPM pool
+    [dry-run] write /etc/php/8.4/fpm/pool.d/shop_example_com.conf (0644 root:root)
+    [dry-run] systemctl reload php8.4-fpm
+
+==> Nginx
+    [dry-run] write /etc/nginx/sites-available/shop.example.com.conf (0644 root:root)
+    [dry-run] ln -sfn /etc/nginx/sites-available/shop.example.com.conf /etc/nginx/sites-enabled/shop.example.com.conf
+    [dry-run] nginx -t (on failure the site is disabled again)
+    [dry-run] systemctl reload nginx
+
+==> Queue workers
+    [dry-run] write /etc/supervisor/conf.d/shop_example_com-worker.conf (0644 root:root)
+    [dry-run] supervisorctl reread
+    [dry-run] supervisorctl update
+
+==> Scheduler
+    [dry-run] write /etc/cron.d/laravel-scheduler-shop_example_com (0644 root:root)
+
+==> Deploy permissions
+    [dry-run] write /etc/sudoers.d/91-laravel-php84-fpm-reload (0440 root:root, checked with visudo -c)
+
+==> Let's Encrypt
+    [dry-run] certbot --nginx --non-interactive --agree-tos --email admin@example.com --redirect -d shop.example.com -d www.shop.example.com
+
+==> Done
+    Dry run finished. Nothing was changed.
+    - Review /var/www/shop.example.com/shared/.env (APP_NAME, mail settings, ...). APP_KEY was created.
+    Next: as deploy, run: laravel-deploy shop.example.com

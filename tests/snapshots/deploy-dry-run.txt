@@ -1,0 +1,40 @@
+Dry run: nothing will be changed. Site: <site>
+
+==> Release <release> (main)
+    [dry-run] git clone --quiet --depth 1 --single-branch --branch main -- git@github.com:acme/shop.git <site>/releases/<release>
+
+==> Shared files
+    [dry-run] rm -rf <site>/releases/<release>/storage
+    [dry-run] ln -s <site>/shared/storage <site>/releases/<release>/storage
+    [dry-run] ln -sfn <site>/shared/.env <site>/releases/<release>/.env
+
+==> Composer
+    [dry-run] /usr/bin/php8.4 /usr/local/bin/composer install --working-dir=<site>/releases/<release> --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+==> Front-end assets
+    [dry-run] npm --prefix <site>/releases/<release> ci --no-audit --no-fund
+    [dry-run] npm --prefix <site>/releases/<release> run build
+    [dry-run] rm -rf <site>/releases/<release>/node_modules
+
+==> Laravel
+    [dry-run] chgrp -R www-data <site>/releases/<release>/bootstrap/cache
+    [dry-run] chmod -R g+w <site>/releases/<release>/bootstrap/cache
+    [dry-run] /usr/bin/php8.4 <site>/releases/<release>/artisan storage:link --no-interaction
+    [dry-run] /usr/bin/php8.4 <site>/releases/<release>/artisan migrate --force --no-interaction
+    [dry-run] /usr/bin/php8.4 <site>/releases/<release>/artisan optimize --no-interaction
+
+==> Switch
+    [dry-run] ln -sfn releases/<release> <site>/current.new
+    [dry-run] mv -Tf <site>/current.new <site>/current
+    ok current -> releases/<release>
+    [dry-run] sudo -n /usr/bin/systemctl reload php8.4-fpm
+    [dry-run] /usr/bin/php8.4 <site>/current/artisan queue:restart --no-interaction
+    [dry-run] curl -fsS --max-time 20 -o /dev/null https://shop.example.com/up
+    [dry-run] on failure: switch back to the previous release and exit with an error
+
+==> Cleanup
+    [dry-run] rm -rf -- <site>/releases/<release>
+    [dry-run] rm -rf -- <site>/releases/<release>
+    [dry-run] rm -rf -- <site>/releases/<release>
+
+==> Deployed <release>

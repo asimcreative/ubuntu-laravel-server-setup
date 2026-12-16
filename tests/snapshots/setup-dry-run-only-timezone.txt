@@ -1,0 +1,11 @@
+Dry run: nothing will be changed. Steps: preflight timezone
+
+==> Preflight checks
+warning: this is debian 12, not Ubuntu 24.04; showing the plan anyway
+    a real run needs root
+
+==> Timezone (Asia/Karachi)
+    [dry-run] timedatectl set-timezone Asia/Karachi
+
+==> Done
+    Dry run finished. Nothing was changed.
