@@ -185,6 +185,7 @@ step_ssh_hardening() {
     if [[ "$changed" == 1 ]]; then
         reload_ssh
     fi
+    # shellcheck disable=SC2034 # read by tests/test_ssh_guard.sh
     SSH_HARDENING_STATUS="applied"
     ok "root login: $([[ "$DISABLE_ROOT_LOGIN" == yes ]] && echo disabled || echo unchanged), password authentication: $([[ "$DISABLE_PASSWORD_AUTH" == yes ]] && echo disabled || echo unchanged)"
     note "SSH is hardened. Before closing this session, confirm that a NEW login as $DEPLOY_USER works."

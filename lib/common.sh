@@ -32,15 +32,15 @@ is_dry_run() { [[ "$DRY_RUN" == 1 ]]; }
 # quote_cmd ARGS...: render a command line for display, single-quoting any
 # argument that contains characters outside a safe set.
 quote_cmd() {
-    local out=() arg q="'\\''"
+    local quoted=() arg q="'\\''"
     for arg in "$@"; do
         if [[ "$arg" =~ ^[A-Za-z0-9_./:=@%+,-]+$ ]]; then
-            out+=("$arg")
+            quoted+=("$arg")
         else
-            out+=("'${arg//\'/$q}'")
+            quoted+=("'${arg//\'/$q}'")
         fi
     done
-    printf '%s' "${out[*]}"
+    printf '%s' "${quoted[*]}"
 }
 
 # run CMD ARGS...: execute, or print in dry-run mode.
@@ -64,6 +64,7 @@ probe() {
 # write_file PATH MODE OWNER < content
 # Writes atomically and only when the content differs. Sets FILE_CHANGED=1
 # when the file was created or changed, 0 otherwise.
+# shellcheck disable=SC2034 # FILE_CHANGED is read by the callers in lib/steps and new-site.sh
 write_file() {
     local path=$1 mode=$2 owner=$3 content tmp
     content="$(cat; printf x)"
