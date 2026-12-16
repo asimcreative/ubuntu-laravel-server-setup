@@ -35,6 +35,7 @@ SETUP_KEYS=(
 STEPS=(
     preflight packages timezone swap deploy_user firewall fail2ban unattended_upgrades
     nginx php composer database redis node supervisor certbot logrotate
+    ssh_hardening
 )
 
 set_defaults() {
