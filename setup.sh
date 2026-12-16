@@ -34,6 +34,7 @@ SETUP_KEYS=(
 # Steps in the order they run. `--only` picks a subset (preflight always runs).
 STEPS=(
     preflight packages timezone swap deploy_user firewall fail2ban unattended_upgrades
+    nginx php composer
 )
 
 set_defaults() {
