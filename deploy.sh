@@ -306,8 +306,8 @@ load_settings() {
     WEB_ROOT="/var/www"
     DEPLOY_USER=""
     PHP_VERSION="8.4"
-    DB_ENGINE=""
-    CERTBOT_EMAIL=""
+    # server.conf may also hold DB_ENGINE and CERTBOT_EMAIL (new-site.sh uses
+    # them). They are accepted here so the file loads, but deploys ignore them.
     if [[ -f "$SERVER_CONF" ]]; then
         load_config "$SERVER_CONF" DEPLOY_USER PHP_VERSION WEB_ROOT DB_ENGINE CERTBOT_EMAIL
     fi

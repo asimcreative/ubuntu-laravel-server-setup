@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-16
+
+### Fixed
+
+- The test fixture `tests/fixtures/setup.conf` was ignored by `.gitignore`
+  and never committed, so the tests failed on a fresh clone. It is now
+  tracked.
+- Re-running `setup.sh` no longer drops a `test` database that holds data.
+  The sample `test` database is dropped only while it is empty, and only the
+  anonymous user's grants on `test` / `test_%` are removed.
+- `bash tests/run.sh` now passes its shellcheck group (shellcheck 0.12): a
+  local array in `quote_cmd` no longer shares its name with test variables,
+  `laravel-deploy` no longer sets two settings it never reads, and variables
+  read by other files carry a targeted `disable=SC2034` with the reason.
+
+### Added
+
+- `tests/test_database.sh`: the database hardening runs against a stubbed
+  `mysql` client and must keep a non-empty `test` database.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added

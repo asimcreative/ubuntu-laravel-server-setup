@@ -3,6 +3,7 @@
 
 TESTS_RUN=0
 TESTS_FAILED=0
+# shellcheck disable=SC2034 # used by the test files that source this one
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export NO_COLOR=1
 

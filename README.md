@@ -19,7 +19,7 @@ sudo -iu deploy laravel-deploy example.com    # zero-downtime deploy
 - **Security baseline:** fail2ban for SSH (journal backend, with longer bans for repeat offenders), unattended security upgrades, `server_tokens off`, and a default Nginx server that drops requests for unknown host names.
 - **PHP 8.x** from the [ondrej/php PPA](https://launchpad.net/~ondrej/+archive/ubuntu/php) (third-party, see [Security notes](#security-notes)), or Ubuntu's own PHP 8.3, with common Laravel extensions and tuned OPcache.
 - **Composer** installed through the official installer, verified against its published SHA-384 signature.
-- **MySQL 8.0 or MariaDB** from Ubuntu, with the non-interactive equivalent of `mysql_secure_installation`. It listens on localhost only, and root uses socket authentication, so no root password exists to leak.
+- **MySQL 8.0 or MariaDB** from Ubuntu, with the non-interactive equivalent of `mysql_secure_installation`. The sample `test` database is dropped only while it is empty, so a re-run never deletes a `test` database you have put data in. It listens on localhost only, and root uses socket authentication, so no root password exists to leak.
 - **Node.js LTS** from NodeSource's signed apt repository (default), or nvm for the deploy user.
 - **Supervisor** queue workers, a cron entry for the scheduler, Certbot (snap) with automatic renewal, and logrotate for Laravel logs.
 - **`laravel-new-site`** sets up everything a site needs: directories, an Nginx server block, an optional PHP-FPM pool, a database and user with a random password written to `.env` (never printed), queue workers, the scheduler and Let's Encrypt.
@@ -222,6 +222,9 @@ The suite runs without root and works on any OS with Bash 4.4+ (Linux, macOS wit
 - the helper functions: validators, template rendering, atomic writes, SHA-384 verification and release pruning
 - **snapshot tests** of the `--dry-run` output of `setup.sh`, `laravel-new-site` and `laravel-deploy`
 - the SSH lockout guard: the real hardening step runs with stubbed system commands and must never write the sshd drop-in unless every check passes
+- the database hardening: a `test` database is dropped only while it is empty, so re-runs keep your data
+
+The tests do not provision a real server: system commands are stubbed or shown as a `--dry-run` plan. Try a new version on a throwaway VPS before using it on a server you care about.
 
 After an intended change to the plan, update the snapshots with `UPDATE_SNAPSHOTS=1 bash tests/run.sh` and review the diff.
 

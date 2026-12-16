@@ -22,16 +22,39 @@ mysql_root() {
     printf '%s\n' "$@" | mysql --protocol=socket --user=root --batch
 }
 
+# drop_empty_test_database: remove the sample `test` database that some
+# MySQL/MariaDB packages create, but only while it is still empty (no tables,
+# views, routines or events). A `test` database that holds anything is kept,
+# so running setup.sh again never deletes data.
+drop_empty_test_database() {
+    local state exists objects
+    if is_dry_run; then
+        info "[dry-run] mysql: drop the database 'test' only if it exists and is empty"
+        return 0
+    fi
+    state=$(printf '%s\n' "SELECT (SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='test'), (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='test') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='test') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='test');" |
+        mysql --protocol=socket --user=root --batch --skip-column-names)
+    read -r exists objects <<<"$state"
+    [[ "${exists:-0}" == 1 ]] || return 0
+    if [[ "${objects:-}" == 0 ]]; then
+        mysql_root "DROP DATABASE test;"
+        info "dropped the empty sample database 'test'"
+    else
+        warn "kept the database 'test': it is not empty (${objects:-?} objects)"
+    fi
+}
+
 # Same result as answering "yes" to every mysql_secure_installation question
-# that applies to Ubuntu's packages (root already uses socket auth). Written
-# with DROP USER so it works on MySQL and MariaDB alike.
+# that applies to Ubuntu's packages (root already uses socket auth), except
+# that a `test` database with anything in it is kept. Written with DROP USER
+# so it works on MySQL and MariaDB alike. Safe to run again.
 secure_database() {
     local remote_roots
     mysql_root \
         "DROP USER IF EXISTS ''@'localhost';" \
         "DROP USER IF EXISTS ''@'$(hostname)';" \
-        "DROP DATABASE IF EXISTS test;" \
-        "DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';"
+        "DELETE FROM mysql.db WHERE User='' AND (Db='test' OR Db='test\\_%');"
+    drop_empty_test_database
     if is_dry_run; then
         info "[dry-run] mysql: drop any root account that is not limited to localhost"
     else

@@ -81,10 +81,12 @@ assert_contains "$(load "$TMP/space.conf")" "invalid value for A" "unquoted valu
 printf 'A="unterminated\n' >"$TMP/quote.conf"
 assert_contains "$(load "$TMP/quote.conf")" "invalid value for A" "unterminated quotes are rejected"
 
+# shellcheck disable=SC2016 # a literal $HOME is what this test feeds in
 printf 'A="$HOME/.ssh/id.pub"\n' >"$TMP/var.conf"
 assert_contains "$(load "$TMP/var.conf")" "invalid value for A" "variables are rejected, not silently kept literal"
 
 marker="$TMP/command-ran"
+# shellcheck disable=SC2016 # literal $(...) and backticks are what this test feeds in
 printf 'A="$(touch %s)"\nB=`touch %s`\n' "$marker" "$marker" >"$TMP/inject.conf"
 out=$(load "$TMP/inject.conf")
 assert_contains "$out" "invalid value for A" "command substitution is rejected"
