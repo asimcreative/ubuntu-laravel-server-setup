@@ -1,6 +1,8 @@
 # Your real configuration (copy setup.conf.example to setup.conf)
 setup.conf
 *.local.conf
+# ...but keep the test fixture: the tests need it
+!tests/fixtures/setup.conf
 
 # Test artefacts
 tests/tmp/
