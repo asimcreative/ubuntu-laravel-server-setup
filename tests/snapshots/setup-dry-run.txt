@@ -89,6 +89,7 @@ Dry run: nothing will be changed. Steps: preflight packages timezone swap deploy
     [dry-run] systemctl enable --now mysql
     [dry-run] systemctl restart mysql
     [dry-run] mysql (as root via socket): DROP USER IF EXISTS ''@'localhost';
+    [dry-run] mysql: drop the database 'test' only if it exists and is empty
     [dry-run] mysql: drop any root account that is not limited to localhost
     [dry-run] mysql (as root via socket): FLUSH PRIVILEGES;
 
