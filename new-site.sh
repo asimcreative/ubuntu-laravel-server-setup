@@ -167,8 +167,8 @@ write_env_file() {
         db_user=$slug
     fi
     if is_dry_run; then
-        key="<generated on a real run>"
-        ((WITH_DB)) && db_pass="<generated on a real run>"
+        key="<random value on a real run>"
+        ((WITH_DB)) && db_pass="<random value on a real run>"
     else
         key=$(app_key)
         db_pass=$DB_PASSWORD
@@ -252,7 +252,7 @@ CREDS
         if ((WITH_DB && !DB_CREATED)) && ! is_dry_run; then
             note "The database user existed already: fill in DB_PASSWORD in $site_dir/shared/.env."
         fi
-        note "Review $site_dir/shared/.env (APP_NAME, mail settings, ...). APP_KEY was generated."
+        note "Review $site_dir/shared/.env (APP_NAME, mail settings, ...). APP_KEY was created."
     fi
 
     step "Deploy settings"
