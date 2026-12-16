@@ -1,0 +1,6 @@
+# Everything here runs on Linux: keep LF endings on every platform.
+* text=auto eol=lf
+*.sh text eol=lf
+*.tpl text eol=lf
+*.conf text eol=lf
+*.example text eol=lf
