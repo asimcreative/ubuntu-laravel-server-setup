@@ -86,7 +86,8 @@ jobs:
           php -v | grep -q '^PHP 8\.4\.'
           php -m | grep -qi '^redis$'
           /usr/local/bin/composer --version
-          node --version | grep -q '^v24\.'
+          # the runner's own Node comes first in PATH; check the apt one
+          /usr/bin/node --version | grep -q '^v24\.'
           sudo nginx -t
           sudo php-fpm8.4 -t
           sudo ufw status | grep -q 'Status: active'
