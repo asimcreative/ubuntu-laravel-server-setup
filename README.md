@@ -1,8 +1,14 @@
-# ubuntu-laravel-server-setup
+# ubuntu-laravel-server-setup: Laravel server setup script for Ubuntu 24.04 VPS
+
+ubuntu-laravel-server-setup is a free, open-source Bash script for Laravel developers that turns a fresh Ubuntu 24.04 LTS VPS into a production Laravel host with one command: Nginx, PHP-FPM, MySQL or MariaDB, Redis, Node.js, Supervisor, Certbot, a firewall and hardened SSH. It is built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
+
+```bash
+git clone https://github.com/asimcreative/ubuntu-laravel-server-setup.git && cd ubuntu-laravel-server-setup
+```
 
 [![CI](https://github.com/asimcreative/ubuntu-laravel-server-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/ubuntu-laravel-server-setup/actions/workflows/ci.yml)
 
-Turn a fresh Ubuntu 24.04 LTS VPS into a Laravel host with one command. You get a sudo deploy user with key-only SSH, a firewall, fail2ban, automatic security updates, swap, Nginx, PHP-FPM, Composer, MySQL or MariaDB, Redis, Node.js, Supervisor and Certbot. Two small tools come with it: `laravel-new-site` creates a site and `laravel-deploy` ships it with zero downtime.
+You get a sudo deploy user with key-only SSH, a firewall, fail2ban, automatic security updates, swap, Nginx, PHP-FPM, Composer, MySQL or MariaDB, Redis, Node.js, Supervisor and Certbot. Two small tools come with it: `laravel-new-site` creates a site and `laravel-deploy` ships it with zero downtime.
 
 The script is plain Bash with no agents and no control panel, and it is safe to run again. Use `--dry-run` first to see exactly what it would do.
 
@@ -26,6 +32,64 @@ sudo -iu deploy laravel-deploy example.com    # zero-downtime deploy
 - **Supervisor** queue workers, a cron entry for the scheduler, Certbot (snap) with automatic renewal, and logrotate for Laravel logs.
 - **`laravel-new-site`** sets up everything a site needs: directories, an Nginx server block, an optional PHP-FPM pool, a database and user with a random password written to `.env` (never printed), queue workers, the scheduler and Let's Encrypt.
 - **`laravel-deploy`** does zero-downtime releases (`releases/`, `shared/`, an atomic `current` symlink). It keeps the last N releases, runs migrations only when you opt in, caches config, routes, views and events, restarts queues, reloads PHP-FPM, can run a health check with automatic rollback, and offers `--rollback`.
+
+## Sample output
+
+`--dry-run` prints the full plan without root and changes nothing. This is a real dry run with the test config in `tests/fixtures/setup.conf` (PHP 8.4, MySQL, timezone Asia/Karachi), the same output the snapshot tests compare against. Steps between the ones shown (swap, fail2ban, unattended upgrades, Nginx, PHP, Composer, database, Redis, Node.js, Supervisor, Certbot, log rotation and the site tools) are cut here and marked `...`; the complete plan is in [`tests/snapshots/setup-dry-run.txt`](tests/snapshots/setup-dry-run.txt):
+
+```text
+$ ./setup.sh --config setup.conf --dry-run
+Dry run: nothing will be changed. Steps: preflight packages timezone swap deploy_user firewall fail2ban unattended_upgrades nginx php composer database redis node supervisor certbot logrotate install_tools ssh_hardening
+
+==> Preflight checks
+    ok Ubuntu 24.04 LTS
+    a real run needs root
+
+==> Base packages
+    [dry-run] apt-get update -q
+    [dry-run] apt-get upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold
+    [dry-run] apt-get install -y -q acl ca-certificates cron curl git gnupg logrotate software-properties-common unzip
+
+==> Timezone (Asia/Karachi)
+    [dry-run] timedatectl set-timezone Asia/Karachi
+
+...
+
+==> Deploy user (deploy)
+    [dry-run] useradd --create-home --shell /bin/bash --user-group deploy
+    [dry-run] usermod -aG sudo,www-data deploy
+    [dry-run] install -d -m 0700 -o deploy -g deploy /home/deploy/.ssh
+    [dry-run] install -m 0600 -o deploy -g deploy /dev/null /home/deploy/.ssh/authorized_keys
+    [dry-run] add key to /home/deploy/.ssh/authorized_keys: ssh-ed25519 ...00000000 (you@laptop)
+    [dry-run] chmod 0600 /home/deploy/.ssh/authorized_keys
+    [dry-run] chown deploy:deploy /home/deploy/.ssh/authorized_keys
+    [dry-run] ask for a sudo password for deploy (passwd deploy) if it has none
+
+==> Firewall (UFW)
+    [dry-run] apt-get install -y -q ufw
+    [dry-run] ufw allow 22/tcp comment SSH
+    [dry-run] ufw allow 80/tcp comment HTTP
+    [dry-run] ufw allow 443/tcp comment HTTPS
+    [dry-run] ufw default deny incoming
+    [dry-run] ufw default allow outgoing
+    [dry-run] ufw --force enable
+
+...
+
+==> SSH hardening
+    [dry-run] check first: deploy exists, has a valid authorized_keys file with safe permissions,
+    [dry-run]   can use sudo, and a successful key login as deploy is in the SSH log
+    [dry-run] only if every check passes:
+    [dry-run] write /etc/ssh/sshd_config.d/00-laravel-server-hardening.conf (0644 root:root)
+    [dry-run] sshd -t, confirm the effective values with sshd -T, reload ssh
+    [dry-run] otherwise: leave sshd unchanged and explain how to finish
+
+==> Done
+    Dry run finished. Nothing was changed.
+    - Security updates install automatically, but reboots do not. Check for /var/run/reboot-required now and then.
+    - Create a database and user per site with: laravel-new-site <domain> --db
+    - New site: sudo laravel-new-site example.com --alias www.example.com --db --queue --scheduler --ssl
+```
 
 ## Requirements
 
@@ -233,6 +297,32 @@ CI also provisions a real machine: on GitHub's `ubuntu-24.04` runner (after remo
 What CI does not cover: the runner is not a fresh VPS (it is a prepared VM image), SSH hardening stays postponed there because no key login as the deploy user ever happens, and MariaDB, `NODE_METHOD=nvm`, `laravel-new-site --ssl` and `laravel-deploy` are not run against a real machine. Try a new version on a throwaway VPS before using it on a server you care about.
 
 After an intended change to the plan, update the snapshots with `UPDATE_SNAPSHOTS=1 bash tests/run.sh` and review the diff.
+
+## FAQ
+
+### Is this Laravel server setup script free?
+
+Yes. It is open source under the MIT licence, with no control panel, agent or subscription; it is plain Bash that you can read before running.
+
+### Which Ubuntu versions does it support?
+
+Ubuntu 24.04 LTS on x86_64 or arm64. Other systems stop at the preflight check unless you set `ALLOW_UNSUPPORTED_OS=yes`, and `--dry-run` still shows the plan on them with a warning.
+
+### Can it lock me out of SSH?
+
+It is built not to. Root login and password authentication are disabled only after the deploy user has logged in with a key, and the new sshd settings are tested with `sshd -t` and `sshd -T` before sshd is reloaded; otherwise sshd is left unchanged.
+
+### Which PHP versions can I use?
+
+PHP 8.2 or newer from the ondrej/php PPA (8.4 by default), or Ubuntu's own PHP 8.3 with `PHP_USE_PPA=no`.
+
+### Is it safe to run the script again?
+
+Yes. Every step checks the current state first, config files are only rewritten when their content changes and services are only restarted when something changed.
+
+### Can I host several Laravel sites on one server?
+
+Yes. Run `laravel-new-site` once per domain; each site gets its own Nginx server block and, optionally, its own database and user, PHP-FPM pool, queue workers, scheduler entry and Let's Encrypt certificate.
 
 ## License
 
