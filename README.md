@@ -1,5 +1,7 @@
 # ubuntu-laravel-server-setup
 
+[![CI](https://github.com/asimcreative/ubuntu-laravel-server-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/ubuntu-laravel-server-setup/actions/workflows/ci.yml)
+
 Turn a fresh Ubuntu 24.04 LTS VPS into a Laravel host with one command. You get a sudo deploy user with key-only SSH, a firewall, fail2ban, automatic security updates, swap, Nginx, PHP-FPM, Composer, MySQL or MariaDB, Redis, Node.js, Supervisor and Certbot. Two small tools come with it: `laravel-new-site` creates a site and `laravel-deploy` ships it with zero downtime.
 
 The script is plain Bash with no agents and no control panel, and it is safe to run again. Use `--dry-run` first to see exactly what it would do.
@@ -224,7 +226,11 @@ The suite runs without root and works on any OS with Bash 4.4+ (Linux, macOS wit
 - the SSH lockout guard: the real hardening step runs with stubbed system commands and must never write the sshd drop-in unless every check passes
 - the database hardening: a `test` database is dropped only while it is empty, so re-runs keep your data
 
-The tests do not provision a real server: system commands are stubbed or shown as a `--dry-run` plan. Try a new version on a throwaway VPS before using it on a server you care about.
+These tests do not provision a real server: system commands are stubbed or shown as a `--dry-run` plan.
+
+CI also provisions a real machine: on GitHub's `ubuntu-24.04` runner (after removing the MySQL server and Composer the runner image ships with), it runs `setup.sh` as root with a test config (PHP 8.4 from the PPA, MySQL, Redis, Node.js 24 from NodeSource, Supervisor, Certbot, UFW, fail2ban). It then checks that nginx, php8.4-fpm, mysql, redis-server, supervisor, fail2ban and unattended-upgrades are active, that `nginx -t` and `php-fpm8.4 -t` pass, that MySQL root uses socket authentication, that UFW is active and that the default server drops unknown hosts. It runs `setup.sh` a second time and creates a site with `laravel-new-site --db --queue --scheduler`.
+
+What CI does not cover: the runner is not a fresh VPS (it is a prepared VM image), SSH hardening stays postponed there because no key login as the deploy user ever happens, and MariaDB, `NODE_METHOD=nvm`, `laravel-new-site --ssl` and `laravel-deploy` are not run against a real machine. Try a new version on a throwaway VPS before using it on a server you care about.
 
 After an intended change to the plan, update the snapshots with `UPDATE_SNAPSHOTS=1 bash tests/run.sh` and review the diff.
 

@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit and snapshot tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install shellcheck
+        run: command -v shellcheck || (sudo apt-get update && sudo apt-get install -y shellcheck)
+      - run: bash tests/run.sh
+
+  provision:
+    name: Provision a real Ubuntu 24.04 machine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # The runner image ships MySQL with a root password and a Composer
+      # binary. A fresh VPS has neither, so remove them to start from the
+      # same state the script expects.
+      - name: Remove the runner's preinstalled MySQL and Composer
+        run: |
+          sudo systemctl stop mysql || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q 'mysql-server*' 'mysql-client*' mysql-common
+          sudo rm -rf /var/lib/mysql /etc/mysql
+          sudo rm -f /usr/local/bin/composer
+
+      # On the runner, the first `snap install core` restarts snapd into the
+      # core snap and reports a rollback, although core ends up installed.
+      # Seeding it here (with one retry) keeps that runner quirk out of the
+      # setup run; setup.sh still runs its own snap install steps.
+      - name: Seed the core snap
+        run: |
+          sudo snap install core || { sleep 10; sudo snap install core; }
+          snap list core
+
+      - name: Write a test config
+        run: |
+          ssh-keygen -q -t ed25519 -N '' -C ci-deploy -f "$RUNNER_TEMP/deploy_key"
+          cat > "$RUNNER_TEMP/setup.conf" <<CONF
+          DEPLOY_USER="deploy"
+          DEPLOY_SSH_PUBKEY_FILE="$RUNNER_TEMP/deploy_key.pub"
+          DEPLOY_SUDO="password"
+          TIMEZONE="UTC"
+          UPGRADE_PACKAGES="no"
+          PHP_VERSION="8.4"
+          PHP_USE_PPA="yes"
+          DB_ENGINE="mysql"
+          INSTALL_REDIS="yes"
+          NODE_METHOD="nodesource"
+          NODE_MAJOR="24"
+          INSTALL_SUPERVISOR="yes"
+          INSTALL_CERTBOT="yes"
+          CONF
+          cat "$RUNNER_TEMP/setup.conf"
+
+      - name: Run setup.sh as root
+        run: sudo ./setup.sh --config "$RUNNER_TEMP/setup.conf"
+
+      - name: Check the services are active
+        run: |
+          for service in nginx php8.4-fpm mysql redis-server supervisor fail2ban unattended-upgrades; do
+            state=$(systemctl is-active "$service" || true)
+            echo "$service: $state"
+            [ "$state" = active ] || { sudo journalctl -u "$service" --no-pager -n 50; exit 1; }
+          done
+
+      - name: Check the installed tools and settings
+        run: |
+          set -x
+          php -v | grep -q '^PHP 8\.4\.'
+          php -m | grep -qi '^redis$'
+          /usr/local/bin/composer --version
+          # the runner's own Node comes first in PATH; check the apt one
+          /usr/bin/node --version | grep -q '^v24\.'
+          sudo nginx -t
+          sudo php-fpm8.4 -t
+          sudo ufw status | grep -q 'Status: active'
+          id deploy | grep -q '(sudo)'
+          sudo test -s /home/deploy/.ssh/authorized_keys
+          # root uses socket authentication and the sample test database is gone
+          sudo mysql --protocol=socket -uroot -N -e "SELECT plugin FROM mysql.user WHERE user='root' AND host='localhost'" | grep -q auth_socket
+          ! sudo mysql -N -e "SHOW DATABASES" | grep -qx test
+          # the default server answers unknown hosts with no response (444)
+          ! curl -s -o /dev/null http://127.0.0.1/
+          command -v laravel-new-site laravel-deploy
+
+      - name: Run setup.sh again (idempotent)
+        run: sudo ./setup.sh --config "$RUNNER_TEMP/setup.conf"
+
+      - name: Create a site with laravel-new-site
+        run: |
+          sudo laravel-new-site ci-site.test --db --queue --scheduler
+          sudo nginx -t
+          test -L /etc/nginx/sites-enabled/ci-site.test.conf
+          sudo test -f /var/www/ci-site.test/shared/.env
+          sudo mysql -N -e "SHOW DATABASES" | tee /dev/stderr | grep -qx ci_site_test
