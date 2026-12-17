@@ -40,6 +40,15 @@ jobs:
           sudo rm -rf /var/lib/mysql /etc/mysql
           sudo rm -f /usr/local/bin/composer
 
+      # On the runner, the first `snap install core` restarts snapd into the
+      # core snap and reports a rollback, although core ends up installed.
+      # Seeding it here (with one retry) keeps that runner quirk out of the
+      # setup run; setup.sh still runs its own snap install steps.
+      - name: Seed the core snap
+        run: |
+          sudo snap install core || { sleep 10; sudo snap install core; }
+          snap list core
+
       - name: Write a test config
         run: |
           ssh-keygen -q -t ed25519 -N '' -C ci-deploy -f "$RUNNER_TEMP/deploy_key"

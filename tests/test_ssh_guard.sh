@@ -2,6 +2,8 @@
 # Disabling root login / password authentication must be impossible unless
 # every lockout check passes. The real step_ssh_hardening runs here with the
 # system commands it uses replaced by stubs.
+# The stubbed checks run in a single-quoted `bash -c` script that expands its own variables.
+# shellcheck disable=SC2016
 set -uo pipefail
 # shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"

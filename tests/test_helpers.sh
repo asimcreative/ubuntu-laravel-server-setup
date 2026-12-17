@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Unit tests for helper functions in lib/common.sh, the setup steps and deploy.sh.
+# Single-quoted scripts passed to `bash -c` expand $1 in the child shell, on purpose.
+# shellcheck disable=SC2016
 set -uo pipefail
 # shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"
