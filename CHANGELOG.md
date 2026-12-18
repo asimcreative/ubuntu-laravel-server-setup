@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `laravel-new-site` no longer gives two long domains the same database, database user, PHP-FPM pool, queue worker and cron names. The site name was cut to 32 characters, so `staging.mycompany-international.com` and `staging.mycompany-international.net` both became `staging_mycompany_international`: the second site reused the first site's database user and overwrote its worker and scheduler files. Names longer than 32 characters now keep 25 characters plus `_` and 6 hex characters of the domain's SHA-256. Shorter names are unchanged. A site with a long domain created before this fix keeps its old names; re-running `laravel-new-site` for it would create new ones.
+
 ## [1.0.1] - 2026-12-16
 
 ### Fixed

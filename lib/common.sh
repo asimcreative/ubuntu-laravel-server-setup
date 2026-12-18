@@ -249,11 +249,18 @@ swap_size_mb() {
 
 # site_slug DOMAIN: safe identifier for database, pool and file names.
 # "shop.example.com" -> "shop_example_com" (max 32 chars, MySQL user limit).
+# Longer names keep their first 25 characters plus "_" and 6 hex characters
+# of the domain's SHA-256, so two long domains that share a prefix (for
+# example the .com and .net of the same name) never get the same database,
+# pool, worker or cron names.
 site_slug() {
-    local slug
+    local slug hash
     slug=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '_')
-    slug=${slug:0:32}
-    slug=${slug%%_}
+    if ((${#slug} > 32)); then
+        hash=$(printf '%s' "$1" | sha256sum | cut -c1-6)
+        slug=${slug:0:25}
+        slug="${slug%_}_$hash"
+    fi
     printf '%s' "$slug"
 }
 

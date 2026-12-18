@@ -66,6 +66,21 @@ assert_eq "shop_example_com" "$(site_slug shop.example.com)" "site_slug replaces
 assert_eq "my_site_pk" "$(site_slug my-site.pk)" "site_slug replaces dashes"
 slug=$(site_slug "a-very-long-subdomain-name.example-company.com.pk")
 assert_eq "32" "${#slug}" "site_slug caps at 32 characters"
+assert_eq "a_very_long_subdomain_nam_" "${slug:0:26}" "site_slug keeps the start of a long domain"
+slug_com=$(site_slug "staging.mycompany-international.com")
+slug_net=$(site_slug "staging.mycompany-international.net")
+if [[ "$slug_com" != "$slug_net" ]]; then
+    pass "site_slug keeps long domains with a shared prefix apart"
+else
+    fail "site_slug keeps long domains with a shared prefix apart" "both became $slug_com"
+fi
+if [[ "$slug_com" =~ ^[a-z0-9_]{1,32}$ ]]; then
+    pass "site_slug of a long domain is a safe MySQL user name"
+else
+    fail "site_slug of a long domain is a safe MySQL user name" "got $slug_com"
+fi
+assert_eq "$slug_com" "$(site_slug "staging.mycompany-international.com")" "site_slug is stable for the same domain"
+assert_eq "abcdefghijklmnopqrstuvwxyz_com" "$(site_slug abcdefghijklmnopqrstuvwxyz.com)" "site_slug leaves names up to 32 characters unchanged"
 assert_ok "random_secret is 48 hex chars" bash -c '[[ "$1" =~ ^[0-9a-f]{48}$ ]]' _ "$(random_secret 24)"
 assert_fails "random_secret differs per call" test "$(random_secret 16)" == "$(random_secret 16)"
 

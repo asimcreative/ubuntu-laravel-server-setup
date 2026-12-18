@@ -213,6 +213,8 @@ What it creates:
 /etc/cron.d/laravel-scheduler-example_com         (--scheduler)
 ```
 
+`example_com` is the site's name with dots and dashes turned into underscores; it is also the database name and user. Names longer than 32 characters (the MySQL user name limit) keep their first 25 characters plus `_` and 6 characters of a hash of the domain, so two long domains never share a database, pool or worker.
+
 Existing `.env`, `deploy.conf` and Nginx files are never overwritten. Use `--force` to regenerate the Nginx file, then re-run certbot.
 
 ### Deploy
