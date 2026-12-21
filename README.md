@@ -160,7 +160,7 @@ The file is **parsed, not executed**: `KEY=value` per line, quotes allowed, `$VA
 | `PHP_VERSION` | `8.4` | PHP version (8.2 or newer) |
 | `PHP_USE_PPA` | `yes` | Use the ondrej/php PPA. `no` requires `PHP_VERSION=8.3` |
 | `PHP_EXTENSIONS` | `cli fpm common mysql mbstring xml curl zip bcmath intl gd readline redis sqlite3 opcache` | Package suffixes (`php8.4-<ext>`). Drop `opcache` for PHP 8.5+ |
-| `PHP_MEMORY_LIMIT` / `PHP_UPLOAD_MAX` | `256M` / `64M` | PHP-FPM limits |
+| `PHP_MEMORY_LIMIT` / `PHP_UPLOAD_MAX` | `256M` / `64M` | PHP-FPM limits. `PHP_UPLOAD_MAX` also sets Nginx's `client_max_body_size` |
 | `PHP_OPCACHE_CHECK_TIMESTAMPS` | `no` | `no` is fastest. `laravel-deploy` reloads PHP-FPM, so new code is picked up |
 | `DB_ENGINE` | `mysql` | `mysql`, `mariadb` or `none` |
 | `INSTALL_REDIS` | `yes` | Redis bound to localhost |

@@ -24,11 +24,13 @@ step_nginx() {
 
     # Hardening and sensible defaults for every site. Ubuntu's nginx.conf
     # only has these directives commented out, so there are no duplicates.
-    write_file /etc/nginx/conf.d/laravel-server.conf 0644 root:root <<'CONF'
+    # The request limit follows PHP_UPLOAD_MAX: with a lower one, Nginx answers
+    # 413 before PHP sees the upload.
+    write_file /etc/nginx/conf.d/laravel-server.conf 0644 root:root <<CONF
 # Managed by ubuntu-laravel-server-setup
 server_tokens off;
 server_names_hash_bucket_size 128;
-client_max_body_size 64m;
+client_max_body_size ${PHP_UPLOAD_MAX,,};
 
 gzip_vary on;
 gzip_proxied any;
