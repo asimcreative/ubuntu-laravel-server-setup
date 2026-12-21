@@ -57,19 +57,29 @@ list_releases() {
     return 0
 }
 
+# Marker file in a release that was live and then rolled back.
+ROLLED_BACK_MARK=".rolled-back"
+
+is_rolled_back() { [[ -e "$1/releases/$2/$ROLLED_BACK_MARK" ]]; }
+
 # releases_to_prune SITE_DIR KEEP CURRENT: releases to delete, keeping the
-# newest KEEP and never the current one.
+# newest KEEP and never the current one. When KEEP is 2 or more, the release
+# --rollback would use also stays, even if newer ones were all rolled back.
 releases_to_prune() {
-    local site=$1 keep=$2 current=$3 all=() i
+    local site=$1 keep=$2 current=$3 all=() i previous=""
     mapfile -t all < <(list_releases "$site")
+    if ((keep > 1)); then
+        previous=$(previous_release "$site" "$current") || previous=""
+    fi
     for ((i = 0; i < ${#all[@]} - keep; i++)); do
-        [[ "${all[i]}" == "$current" ]] && continue
+        [[ "${all[i]}" == "$current" || "${all[i]}" == "$previous" ]] && continue
         printf '%s\n' "${all[i]}"
     done
     return 0
 }
 
-# previous_release SITE_DIR CURRENT: the newest release older than CURRENT.
+# previous_release SITE_DIR CURRENT: the newest release older than CURRENT
+# that was not rolled back.
 previous_release() {
     local site=$1 current=$2 name prev="" found=0
     while IFS= read -r name; do
@@ -77,7 +87,7 @@ previous_release() {
             found=1
             break
         fi
-        prev=$name
+        is_rolled_back "$site" "$name" || prev=$name
     done < <(list_releases "$site")
     [[ "$found" == 1 && -n "$prev" ]] || return 1
     printf '%s\n' "$prev"
@@ -226,6 +236,7 @@ do_deploy() {
         elif [[ -n "$previous" ]]; then
             warn "health check failed: $HEALTH_URL; rolling back to $previous"
             switch_to "$previous"
+            mark_rolled_back "$RELEASE"
             reload_php_fpm
             restart_queue
             die "deploy of $RELEASE rolled back (release kept for inspection in releases/$RELEASE)"
@@ -245,13 +256,20 @@ do_deploy() {
     step "Deployed $RELEASE"
 }
 
+# mark_rolled_back RELEASE: later rollbacks skip this release.
+mark_rolled_back() {
+    run touch "$SITE_DIR/releases/$1/$ROLLED_BACK_MARK" ||
+        warn "could not mark releases/$1; a later --rollback may return to it"
+}
+
 do_rollback() {
     local current previous
     step "Rollback"
     current=$(current_release "$SITE_DIR") || die "no current release in $SITE_DIR"
-    previous=$(previous_release "$SITE_DIR" "$current") || die "no release older than $current to roll back to"
+    previous=$(previous_release "$SITE_DIR" "$current") || die "no earlier release to roll back to (current is $current)"
     switch_to "$previous"
     ok "current -> releases/$previous (was $current)"
+    mark_rolled_back "$current"
     reload_php_fpm
     restart_queue
     warn "database migrations are not reverted automatically"
@@ -263,6 +281,8 @@ do_list() {
     while IFS= read -r name; do
         if [[ "$name" == "$current" ]]; then
             printf '%s  <- current\n' "$name"
+        elif is_rolled_back "$SITE_DIR" "$name"; then
+            printf '%s  (rolled back)\n' "$name"
         else
             printf '%s\n' "$name"
         fi

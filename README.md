@@ -225,11 +225,13 @@ laravel-deploy example.com                 # deploy BRANCH from deploy.conf
 laravel-deploy example.com --migrate       # also run migrations (or RUN_MIGRATIONS=yes)
 laravel-deploy example.com --branch v2.3.0 # a tag or another branch
 laravel-deploy example.com --list          # releases, current marked
-laravel-deploy example.com --rollback      # previous release (migrations are not reverted)
+laravel-deploy example.com --rollback      # previous good release (migrations are not reverted)
 laravel-deploy example.com --dry-run
 ```
 
 A deploy runs: `git clone --depth 1`, link `shared/.env` and `shared/storage`, `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build` (when `package.json` exists), `artisan storage:link`, optional `migrate --force`, `artisan optimize`, an atomic switch of `current`, a PHP-FPM reload, `queue:restart`, the optional `HEALTH_URL` check (automatic rollback on failure), and finally pruning of old releases. If anything fails before the switch, the new release directory is deleted and the live site keeps running.
+
+A release that was rolled back, by the health check or with `--rollback`, stays in `releases/` for inspection and is shown as `(rolled back)` by `--list`. Later rollbacks skip it, and pruning keeps the release a rollback would use (unless you keep only one release).
 
 ### Other tasks
 
