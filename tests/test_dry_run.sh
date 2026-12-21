@@ -61,6 +61,12 @@ verbose_out=$(ULSS_OS_RELEASE="$FIXTURES/os-release-noble" bash "$REPO_ROOT/setu
 assert_contains "$verbose_out" "| PasswordAuthentication no" "--verbose shows the sshd settings that would be written"
 assert_contains "$verbose_out" "| PermitRootLogin no" "--verbose shows PermitRootLogin"
 
+sed 's/^PHP_UPLOAD_MAX=.*/PHP_UPLOAD_MAX="256M"/' "$FIXTURES/setup.conf" >"$TMP/uploads.conf"
+upload_out=$(ULSS_OS_RELEASE="$FIXTURES/os-release-noble" bash "$REPO_ROOT/setup.sh" \
+    --config "$TMP/uploads.conf" --dry-run --verbose --only nginx,php 2>&1)
+assert_contains "$upload_out" "| upload_max_filesize = 256M" "PHP_UPLOAD_MAX sets the PHP upload limit"
+assert_contains "$upload_out" "| client_max_body_size 256m;" "PHP_UPLOAD_MAX sets the Nginx request limit"
+
 bad_step=$(bash "$REPO_ROOT/setup.sh" --config "$FIXTURES/setup.conf" --dry-run --only nonsense 2>&1)
 assert_contains "$bad_step" "unknown step: nonsense" "--only rejects unknown steps"
 

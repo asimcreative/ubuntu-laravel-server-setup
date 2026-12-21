@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `laravel-new-site` no longer gives two long domains the same database, database user, PHP-FPM pool, queue worker and cron names. The site name was cut to 32 characters, so `staging.mycompany-international.com` and `staging.mycompany-international.net` both became `staging_mycompany_international`: the second site reused the first site's database user and overwrote its worker and scheduler files. Names longer than 32 characters now keep 25 characters plus `_` and 6 hex characters of the domain's SHA-256. Shorter names are unchanged. A site with a long domain created before this fix keeps its old names; re-running `laravel-new-site` for it would create new ones.
+- `PHP_UPLOAD_MAX` now also sets Nginx's `client_max_body_size`. It was fixed at `64m`, so with `PHP_UPLOAD_MAX="256M"` an upload over 64 MB was still refused by Nginx with "413 Request Entity Too Large". Run `setup.sh` again to apply it to an existing server. The default stays 64 MB.
 
 ## [1.0.1] - 2026-12-16
 
