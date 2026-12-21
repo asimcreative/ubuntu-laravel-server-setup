@@ -8,7 +8,7 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-SETUP_VERSION="1.0.1"
+SETUP_VERSION="1.0.2"
 # shellcheck disable=SC2034 # read by lib/steps/00-preflight.sh
 OS_RELEASE_FILE="${ULSS_OS_RELEASE:-/etc/os-release}"
 LOG_FILE="/var/log/laravel-server-setup.log"
