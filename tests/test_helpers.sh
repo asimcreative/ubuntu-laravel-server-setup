@@ -159,10 +159,36 @@ assert_fails "verify_sha384 rejects an HTML error page as signature" verify_sha3
     assert_fails "previous_release of the oldest fails" previous_release "$site" 20261201090000
     assert_fails "previous_release of an unknown release fails" previous_release "$site" 20990101000000
     assert_eq "" "$(list_releases "$TMP/empty")" "list_releases on a missing directory is empty"
+
+    # 20261212090000 failed its health check and 20261210090000 was rolled back by hand.
+    SITE_DIR=$site
+    mark_rolled_back 20261212090000
+    mark_rolled_back 20261210090000
+    assert_eq "20261205090000" "$(previous_release "$site" 20261215090000)" "previous_release skips releases that were rolled back"
+    assert_eq "20261201090000" "$(releases_to_prune "$site" 3 20261215090000)" \
+        "releases_to_prune keeps the release a rollback would use"
+    assert_eq $'20261201090000\n20261205090000\n20261210090000\n20261212090000' "$(releases_to_prune "$site" 1 20261215090000)" \
+        "releases_to_prune with KEEP 1 keeps only the current release"
+    assert_contains "$(do_list)" "20261212090000  (rolled back)" "--list marks releases that were rolled back"
+    DRY_RUN=1 mark_rolled_back 20261205090000 >/dev/null
+    assert_eq "20261205090000" "$(previous_release "$site" 20261215090000)" "a dry run does not mark a release"
+    rm -f "$site"/releases/*/.rolled-back
+
     assert_ok "new_release_name is a 14-digit UTC timestamp" bash -c '[[ "$1" =~ ^[0-9]{14}$ ]]' _ "$(new_release_name)"
 
     if ln -s "releases/20261212090000" "$site/current" 2>/dev/null && [[ -L "$site/current" ]]; then
         assert_eq "20261212090000" "$(current_release "$site")" "current_release reads the symlink"
+
+        # shellcheck disable=SC2317,SC2329 # called by do_rollback
+        reload_php_fpm() { :; }
+        # shellcheck disable=SC2317,SC2329
+        restart_queue() { :; }
+        ln -sfn "releases/20261212090000" "$site/current"
+        (do_rollback) >/dev/null 2>&1
+        assert_eq "20261210090000" "$(current_release "$site")" "do_rollback switches to the previous release"
+        ln -sfn "releases/20261215090000" "$site/current"
+        (do_rollback) >/dev/null 2>&1
+        assert_eq "20261210090000" "$(current_release "$site")" "do_rollback does not return to a release rolled back earlier"
     else
         printf 'skip current_release (no symlink support here)\n'
     fi
