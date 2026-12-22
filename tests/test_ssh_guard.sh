@@ -100,7 +100,15 @@ check() {
         DEPLOY_SUDO=${T_SUDO:-password}
         SKIP_SSH_LOGIN_CHECK=${T_SKIP:-no}
         user_home() { printf "%s" "$T_HOME"; }
-        journalctl() { printf "%s\n" "${T_JOURNAL:-}"; }
+        # The journal stub returns T_JOURNAL only if the caller asked for the
+        # process that logged it (T_COMM, sshd by default) with _COMM=.
+        journalctl() {
+            local arg
+            for arg in "$@"; do
+                [[ "$arg" == "_COMM=${T_COMM:-sshd}" ]] && printf "%s\n" "${T_JOURNAL:-}"
+            done
+            return 0
+        }
         id() { if [[ "$1" == "-nG" ]]; then printf "%s\n" "${T_GROUPS:-deploy}"; else command id "$@"; fi; }
         passwd() { printf "%s %s 2026-12-16 0 99999 7 -1\n" "$2" "${T_PASSWD:-L}"; }
         if '"$fn"'; then echo PASS; else echo "FAIL: $GUARD_REASON"; fi
@@ -109,6 +117,8 @@ check() {
 
 out=$(check check_key_login_seen T_JOURNAL="Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:abc")
 assert_eq "PASS" "$out" "key login check passes when sshd logged a key login for the user"
+out=$(check check_key_login_seen T_COMM=sshd-session T_JOURNAL="Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:abc")
+assert_eq "PASS" "$out" "key login check finds the login that OpenSSH 9.8+ logs as sshd-session"
 out=$(check check_key_login_seen T_JOURNAL="Accepted password for deploy from 203.0.113.7 port 50122 ssh2")
 assert_contains "$out" "FAIL: no successful key login" "a password login does not count as proof"
 out=$(check check_key_login_seen T_JOURNAL="Accepted publickey for deployer from 203.0.113.7 port 1 ssh2")
