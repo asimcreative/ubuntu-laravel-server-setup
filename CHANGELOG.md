@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- The SSH lockout guard looked for the deploy user's key login only in journal entries from the `sshd` process. OpenSSH 9.8 and newer (Ubuntu 26.04 has 10.2, used with `ALLOW_UNSUPPORTED_OS=yes`) log logins from `sshd-session`, so on a server without `/var/log/auth.log` the login was never found and SSH hardening was always postponed. The journal is now searched for both. Ubuntu 24.04 (OpenSSH 9.6) is not affected.
+
 ## [1.0.2] - 2026-12-21
 
 ### Fixed

@@ -74,7 +74,9 @@ check_key_login_seen() {
         warn "SKIP_SSH_LOGIN_CHECK=yes: not looking for a successful key login as $DEPLOY_USER"
         return 0
     fi
-    logs=$(journalctl --quiet --no-pager --output=cat _COMM=sshd 2>/dev/null || true)
+    # OpenSSH 9.8 and newer log logins from the per-connection sshd-session
+    # process, older versions from sshd. Two _COMM= matches are ORed.
+    logs=$(journalctl --quiet --no-pager --output=cat _COMM=sshd _COMM=sshd-session 2>/dev/null || true)
     [[ "$logs" == *"$needle"* ]] && return 0
     for file in /var/log/auth.log /var/log/auth.log.1; do
         if [[ -r "$file" ]] && grep -qF -- "$needle" "$file"; then
